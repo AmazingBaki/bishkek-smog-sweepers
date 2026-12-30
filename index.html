@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Смогочистители: Бишкек — Тендер №404</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- START SCREEN: Archival Municipal Tender Form -->
+  <div id="overlay-start" class="overlay visible">
+    <div class="tender-sheet">
+      <div class="tender-top">
+        <div class="tender-meta">
+          <span class="tender-doc-no">Тендер №404-БИШ</span>
+          <span class="tender-dept">Департамент чистого воздуха</span>
+        </div>
+        <div class="tender-stamp">Утверждено</div>
+      </div>
+
+      <h1 class="game-title">Смогочистители: Бишкек</h1>
+      <p class="tender-lead">
+        Зима накрыла город плотным смогом — индекс качества воздуха достиг <strong>480</strong>,
+        горы Ала-Тоо скрыты за дымкой. Вы выиграли городской тендер с бюджетом 0 сомов,
+        пообещав, что переработанная сажа сама себя окупит.
+      </p>
+
+      <div class="tender-specs">
+        <div class="spec-row">
+          <span class="spec-key">Выдано со склада</span>
+          <span class="spec-val">Веер «Мэрия-1», пакет на 25 кг, 2 секции конвейера</span>
+        </div>
+        <div class="spec-row">
+          <span class="spec-key">Порядок работы</span>
+          <span class="spec-val">Очищайте сажу и смог, сдавайте груз в «Таза-Бункер», закупайте технику и верните городу вид на Ала-Тоо</span>
+        </div>
+      </div>
+
+      <div class="controls-grid">
+        <div><kbd>WASD</kbd> Езда / ходьба и <kbd>Shift</kbd> ускорение</div>
+        <div><kbd>R</kbd> / <kbd>Enter</kbd> Сесть или выйти из машины</div>
+        <div><kbd>N</kbd> Навигатор Бишкека (14 районов)</div>
+        <div><kbd>C</kbd> Камера в авто / <kbd>J</kbd> Кооп</div>
+        <div><kbd>ЛКМ</kbd> Чистить сажу и смог / <kbd>E</kbd> Сдать</div>
+        <div><kbd>1–5</kbd> Инструмент, техника, конвейер</div>
+        <div><kbd>B</kbd> Снабжение / <kbd>V</kbd> Карта смога</div>
+        <div><kbd>G</kbd> Озон-граната / <kbd>T</kbd> Сутки</div>
+      </div>
+
+      <div class="sheet-actions">
+        <button id="btn-play-drive" class="btn-primary">Поехать по Бишкеку (Авто)</button>
+        <button id="btn-play" class="btn-outline">Начать пешком</button>
+        <button id="btn-open-coop-start" class="btn-outline">Кооп (?r=...)</button>
+        <button id="btn-reset-save" class="btn-text" style="display:none;">Сбросить прогресс</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE OVERLAY -->
+  <div id="overlay-pause" class="overlay">
+    <div class="modal-sheet pause-sheet">
+      <div class="modal-head">
+        <h2>Пауза</h2>
+        <span class="modal-sub">Смена приостановлена</span>
+      </div>
+
+      <label class="setting-row">
+        <span>Чувствительность мыши</span>
+        <input id="input-sens" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+      </label>
+
+      <div class="pause-actions">
+        <button id="btn-resume" class="btn-primary">Продолжить</button>
+        <button id="btn-open-shop-pause" class="btn-outline">Снабжение (B)</button>
+        <button id="btn-open-coop-pause" class="btn-outline">Кооп (C)</button>
+        <button id="btn-demo-clean" class="btn-outline">Демо: очистить Бишкек (P)</button>
+        <button id="btn-mute-pause" class="btn-text">Звук: включён</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VICTORY OVERLAY -->
+  <div id="overlay-victory" class="overlay">
+    <div class="tender-sheet victory-sheet">
+      <div class="tender-top">
+        <div class="tender-meta">
+          <span class="tender-doc-no">Акт приёмки №404</span>
+          <span class="tender-dept">Качество воздуха: AQI &lt; 30</span>
+        </div>
+        <div class="tender-stamp stamp-clean">Таза Аба</div>
+      </div>
+
+      <h1 class="game-title">Горы Ала-Тоо снова видны</h1>
+      <p class="tender-lead">
+        Смог над Бишкеком рассеялся. Индекс качества воздуха опустился ниже 30,
+        над городом чистое зимнее небо и заснеженный хребет.
+      </p>
+      <div class="victory-stats" id="victory-stats"></div>
+      <div class="sheet-actions">
+        <button id="btn-continue-sandbox" class="btn-primary">Остаться в городе</button>
+        <button id="btn-restart-victory" class="btn-outline">Начать новую смену</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD: Field-Instrument Chrome -->
+  <div id="hud" class="hud hidden">
+    <div id="smog-vignette" class="smog-vignette"></div>
+
+    <!-- Top Left: Handheld AQI Sensor -->
+    <div class="hud-instrument hud-aqi">
+      <div class="aqi-readout" id="aqi-box">
+        <span class="aqi-unit">AQI</span>
+        <span class="aqi-value" id="hud-aqi">480</span>
+      </div>
+      <div class="aqi-details">
+        <div class="aqi-status" id="hud-aqi-status">Опасно, 1 место в мире</div>
+        <div class="aqi-metrics">
+          <span>Смог: <strong id="hud-smog-left">250 000 м³</strong></span>
+          <span id="hud-day">День 1 из 30</span>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill" id="hud-clean-bar"></div>
+        </div>
+        <div class="aqi-vis">Видимость Ала-Тоо: <span id="hud-visibility">0%</span></div>
+      </div>
+    </div>
+
+    <!-- Top Center: Minimal Compass Tape & Live Event Banner -->
+    <div class="hud-compass" id="hud-compass">
+      <span class="compass-dir" id="hud-compass-dir">Юг, горы Ала-Тоо</span>
+      <span class="compass-divider"></span>
+      <span class="compass-bunker" id="hud-bunker-dist">Бункер 16 м</span>
+      <span class="compass-divider"></span>
+      <span class="compass-coop" id="hud-coop-status">Соло</span>
+      <span class="compass-divider"></span>
+      <span class="compass-fps" id="hud-fps">60 FPS</span>
+    </div>
+    <div id="hud-event-banner" class="hud-event-banner hidden"></div>
+
+    <!-- Top Right: Economy & Tank -->
+    <div class="hud-instrument hud-economy">
+      <div class="econ-top">
+        <span class="econ-district" id="hud-district">Площадь Ала-Тоо</span>
+        <span class="econ-soms"><span id="hud-soms">0</span> с</span>
+      </div>
+      <div class="tank-row">
+        <span>Бак сажи</span>
+        <span id="hud-tank-text">0 / 25 кг</span>
+      </div>
+      <div class="meter-track tank-track">
+        <div class="meter-fill tank-fill" id="hud-tank-fill"></div>
+      </div>
+      <div class="tank-hint" id="hud-tank-value">К сдаче: 0 с</div>
+    </div>
+
+    <!-- Center Crosshair & Prompt -->
+    <div id="crosshair" class="crosshair">
+      <div class="ch-ring"></div>
+      <div class="ch-dot"></div>
+    </div>
+    <div id="interact-prompt" class="interact-prompt hidden">
+      <kbd>E</kbd> <span id="interact-text">Сдать сажу в «Таза-Бункер»</span>
+    </div>
+    <div id="floating-feedback" class="floating-feedback"></div>
+
+    <!-- Bottom Left: Quiet Radio Dispatch -->
+    <div class="hud-radio" id="hud-radio">
+      <div class="radio-channel">Рация ДЧВ, канал 04</div>
+      <div class="radio-msg" id="radio-msg">
+        Бюджет на фильтры ушёл на брусчатку, работай веером. Сдавай сажу в «Таза-Бункер».
+      </div>
+    </div>
+
+    <!-- Bottom Center: Tactile Hardware Hotbar with Crisp SVG Icons -->
+    <div class="hud-hotbar" id="hud-hotbar">
+      <div class="hotbar-slot active" data-slot="0">
+        <span class="slot-key">1</span>
+        <svg class="slot-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 19v-7"/><path d="M5 12c0-4 3-7 7-7s7 3 7 7H5z"/><path d="M9 12 7.5 6.5"/><path d="M15 12l1.5-5.5"/>
+        </svg>
+        <span class="slot-name" id="slot-tool-name">Веер</span>
+        <span class="slot-count" id="slot-tool-lvl">Ур. 1</span>
+      </div>
+      <div class="hotbar-slot" data-slot="1">
+        <span class="slot-key">2</span>
+        <svg class="slot-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="4" width="12" height="16" rx="2"/><circle cx="12" cy="11" r="3"/><path d="M9 17h6"/>
+        </svg>
+        <span class="slot-name">Ветерок</span>
+        <span class="slot-count" id="slot-purifier-count">0</span>
+      </div>
+      <div class="hotbar-slot" data-slot="2">
+        <span class="slot-key">3</span>
+        <svg class="slot-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3.5"/><path d="M4 8h4m8 0h4M6 8l3 2.5M18 8l-3 2.5M9 15l-2 4m8-4 2 4"/>
+        </svg>
+        <span class="slot-name">Таза-Бот</span>
+        <span class="slot-count" id="slot-drone-count">0</span>
+      </div>
+      <div class="hotbar-slot" data-slot="3">
+        <span class="slot-key">4</span>
+        <svg class="slot-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 20h6M10 20l1-15h2l1 15M7 9h10M8 13h8"/>
+        </svg>
+        <span class="slot-name">Эко-Башня</span>
+        <span class="slot-count" id="slot-tower-count">0</span>
+      </div>
+      <div class="hotbar-slot" data-slot="4">
+        <span class="slot-key">5</span>
+        <svg class="slot-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="9" width="18" height="6" rx="3"/><path d="M8 12h8m-2-2 2 2-2 2"/>
+        </svg>
+        <span class="slot-name">Конвейер</span>
+        <span class="slot-count" id="slot-conveyor-count">2</span>
+      </div>
+      <div class="hotbar-slot grenade-slot" data-slot="5">
+        <span class="slot-key">G</span>
+        <svg class="slot-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="13" r="6"/><path d="M12 7V4m-2 0h4m3 2 1.5-1.5"/>
+        </svg>
+        <span class="slot-name">Озон</span>
+        <span class="slot-count" id="slot-grenade-count">1</span>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Live Bishkek AQI Minimap & Quiet Key Hints -->
+    <div class="hud-minimap" id="hud-minimap">
+      <div class="minimap-head">
+        <span>Карта Бишкека</span>
+        <span class="minimap-key">V — масштаб</span>
+      </div>
+      <canvas id="minimap-canvas" width="220" height="220"></canvas>
+      <div class="minimap-legend">
+        <span><i class="dot-smog"></i>Смог</span>
+        <span><i class="dot-clean"></i>Очищено</span>
+      </div>
+    </div>
+
+    <!-- Bottom Center: Speedometer (when driving) -->
+    <div id="hud-speedo" class="hud-speedo hidden">
+      <div class="speedo-main">
+        <span class="speedo-num" id="hud-speed-val">0</span>
+        <span class="speedo-unit">км/ч</span>
+      </div>
+      <div class="speedo-meta">
+        <span class="kg-plate">01 KG 777 TAZ</span>
+        <span><kbd>Enter</kbd> Выйти • <kbd>C</kbd> Камера • <kbd>[</kbd> Гараж • <kbd>Shift</kbd> Дрифт</span>
+      </div>
+    </div>
+
+    <div class="hud-hints">
+      <span><kbd>M</kbd> Карта</span>
+      <span><kbd>N</kbd> Районы</span>
+      <span><kbd>R</kbd> Авто</span>
+      <span><kbd>B</kbd> Магазин</span>
+      <span><kbd>T</kbd> Сутки</span>
+    </div>
+  </div>
+
+  <!-- FULL-SCREEN INTERACTIVE OPENSTREETMAP BISHKEK (M) -->
+  <div id="map-modal" class="overlay">
+    <div class="fullmap-sheet">
+      <div class="fullmap-head">
+        <div>
+          <h2>Интерактивная карта Бишкека (OpenStreetMap)</h2>
+          <p class="fullmap-sub">Кликните в любую улицу — поставится 3D-маяк маршрута; можно сразу телепортировать УАЗ</p>
+        </div>
+        <div class="fullmap-controls">
+          <button id="btn-map-zoom-in" class="fullmap-btn" type="button" title="Приблизить">+</button>
+          <button id="btn-map-zoom-out" class="fullmap-btn" type="button" title="Отдалить">−</button>
+          <button id="btn-map-center" class="fullmap-btn" type="button">Найти меня</button>
+          <button id="btn-close-map" class="pc-btn-close" aria-label="Закрыть">✕</button>
+        </div>
+      </div>
+      <div class="fullmap-canvas-wrap">
+        <canvas id="fullmap-canvas"></canvas>
+      </div>
+      <div class="fullmap-foot">
+        <span id="fullmap-selected-info">Кликните на любую точку карты для маршрута</span>
+        <div class="fullmap-foot-actions">
+          <button id="btn-map-clear-wp" class="fullmap-btn" type="button" disabled>Снять метку</button>
+          <button id="btn-map-teleport" class="fullmap-btn primary" type="button" disabled>Перенести УАЗ сюда</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CITY NAVIGATOR MODAL (как карта ориентиров в Astana Drive) -->
+  <div id="nav-modal" class="overlay">
+    <div class="catalog-sheet nav-sheet">
+      <div class="catalog-header">
+        <div>
+          <h2>Навигатор Бишкека • 7.2 × 8.1 км</h2>
+          <p class="catalog-sub">37 180 реальных зданий • 2 159 улиц • 291 светофор — выберите район для переезда</p>
+        </div>
+        <button id="btn-close-nav" class="btn-icon-close" aria-label="Закрыть">✕</button>
+      </div>
+      <div id="nav-landmarks-grid" class="nav-grid"></div>
+    </div>
+  </div>
+
+  <!-- SHOP MODAL: Diegetic PC Monitor "ДЧВ MARKET" (Supermarket Simulator style) -->
+  <div id="shop-modal" class="overlay">
+    <button id="btn-leave-pc" class="pc-leave-pill" type="button">
+      <kbd>Esc</kbd> <span>Выйти из ПК</span>
+    </button>
+
+    <div class="pc-monitor-wrap">
+      <div class="pc-bezel">
+        <div class="pc-screen">
+          <!-- Blue App Title Bar -->
+          <div class="pc-titlebar">
+            <div class="pc-title-left">
+              <span class="pc-app-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+              </span>
+              <span class="pc-app-name">ДЧВ MARKET</span>
+            </div>
+            <div class="pc-title-right">
+              <div class="pc-balance-chip">
+                <span id="shop-balance-delta" class="balance-delta"></span>
+                <span class="pc-bal-label">Баланс:</span>
+                <strong class="pc-bal-val"><span id="shop-soms">0</span> с</strong>
+              </div>
+              <button id="btn-close-shop" class="pc-btn-close" aria-label="Закрыть">✕</button>
+            </div>
+          </div>
+
+          <!-- Category Tabs + Cart Button -->
+          <div class="pc-nav-row" role="tablist">
+            <div class="pc-tabs-scroll">
+              <button class="shop-tab active" data-tab="tools" role="tab">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                <span>Инструменты</span>
+              </button>
+              <button class="shop-tab" data-tab="suit" role="tab">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span>Экипировка</span>
+              </button>
+              <button class="shop-tab" data-tab="auto" role="tab">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="10" rx="2"/><circle cx="8" cy="18" r="2"/><circle cx="16" cy="18" r="2"/><path d="M7 8V5h10v3"/></svg>
+                <span>Автоматизация</span>
+              </button>
+              <button class="shop-tab" data-tab="garage" role="tab">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 4l9 6.5V20H3z"/><rect x="7" y="13" width="10" height="7"/></svg>
+                <span>Гараж</span>
+              </button>
+              <button class="shop-tab" data-tab="artifacts" role="tab">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 5.4 6 .9-4.3 4.2 1 6-5.3-2.8-5.3 2.8 1-6-4.3-4.2 6-.9L12 2z"/></svg>
+                <span>Находки (<span id="shop-art-count">0</span>/8)</span>
+              </button>
+            </div>
+
+            <button id="btn-shop-cart" class="pc-cart-btn" type="button">
+              <span id="shop-cart-total" class="pc-cart-sum">0 с</span>
+              <span class="pc-cart-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h9.2a1.5 1.5 0 0 0 1.5-1.1L21 7H6"/></svg>
+                <span id="shop-cart-count" class="pc-cart-badge">0</span>
+              </span>
+            </button>
+          </div>
+
+          <!-- Search & Filter Bar -->
+          <div class="pc-filter-row">
+            <label class="pc-search-wrap">
+              <input id="shop-search" type="text" placeholder="Поиск оборудования..." autocomplete="off" />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </label>
+            <label class="pc-select-wrap">
+              <span>СТАТУС:</span>
+              <select id="shop-filter-status">
+                <option value="all">Все</option>
+                <option value="buyable">Доступно</option>
+                <option value="owned">Куплено</option>
+                <option value="locked">Закрыто</option>
+              </select>
+            </label>
+          </div>
+
+          <!-- Main Scrollable Viewport (Grid + Cart Drawer overlay) -->
+          <div class="pc-body">
+            <div id="shop-items" class="pc-market-grid"></div>
+            <div id="shop-cart-drawer" class="pc-cart-drawer hidden"></div>
+          </div>
+
+          <!-- OS Taskbar -->
+          <div class="pc-taskbar">
+            <div class="pc-task-left">
+              <span class="pc-start-btn" aria-hidden="true">
+                <svg viewBox="0 0 20 20" fill="currentColor"><rect x="2" y="2" width="7" height="7" rx="1"/><rect x="11" y="2" width="7" height="7" rx="1"/><rect x="2" y="11" width="7" height="7" rx="1"/><rect x="11" y="11" width="7" height="7" rx="1"/></svg>
+              </span>
+              <span class="pc-task-app">ДЧВ Market • Бишкек</span>
+            </div>
+            <div class="pc-task-right">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+              <div class="pc-clock" id="pc-clock">
+                <span class="pc-clock-time">11:00</span>
+                <span class="pc-clock-date">30.12.2026</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="pc-stand-neck"></div>
+      <div class="pc-stand-base"></div>
+    </div>
+  </div>
+
+  <!-- CO-OP MODAL -->
+  <div id="coop-modal" class="overlay">
+    <div class="modal-sheet coop-sheet">
+      <div class="modal-head-row">
+        <div>
+          <h2>Совместная смена</h2>
+          <span class="modal-sub">Уборка сажи и конвейеры синхронизируются в реальном времени</span>
+        </div>
+        <button id="btn-close-coop" class="btn-icon-close" aria-label="Закрыть">✕</button>
+      </div>
+
+      <div class="coop-fields">
+        <label class="coop-field">
+          <span>Позывной</span>
+          <input id="input-coop-name" type="text" maxlength="16" value="Бакыт" />
+        </label>
+        <label class="coop-field">
+          <span>Код комнаты</span>
+          <input id="input-coop-room" type="text" maxlength="12" value="BISH-01" />
+        </label>
+      </div>
+
+      <div class="coop-status-line" id="coop-modal-status">Статус: соло-режим</div>
+
+      <div class="sheet-actions">
+        <button id="btn-coop-join" class="btn-primary">Подключиться</button>
+        <button id="btn-coop-copy" class="btn-outline">Копировать ссылку</button>
+        <button id="btn-coop-leave" class="btn-text">Выйти</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

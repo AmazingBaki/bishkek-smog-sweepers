@@ -1,0 +1,19 @@
+{
+  "name": "bishkek-smog-sweepers",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "coop": "node server/coop-server.mjs",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.172.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "vite": "^6.1.0"
+  }
+}
